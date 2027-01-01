@@ -45,7 +45,7 @@ def draw_bars(table, path, caption):
         if row.rank <= 5:                          # only the leaders get a number
             axes.text(row.share_percent + 0.03, row.rank - 1,
                       f"{row.share_percent:.2f}%", va="center", fontsize=8)
-        if row.place == "Go To Jail":
+        if row.place == "Go To Jail" and row.share_percent == 0:
             axes.text(0.03, row.rank - 1, "0: a move onto it finishes in jail",
                       va="center", fontsize=8, color=SOFT_TEXT)
 
@@ -103,6 +103,11 @@ def add_box(axes, box, colour, layer=1):
                              edgecolor="white", linewidth=1.5, zorder=layer))
 
 
+def go_to_jail_is_empty(table):
+    """True when no move finishes on Go To Jail, as on every board with a jail."""
+    return table.loc[table["place"] == "Go To Jail", "share_percent"].iloc[0] == 0
+
+
 def draw_board(table, path, caption):
     """The board itself, each square shaded by how often moves finish on it."""
     figure, axes = plt.subplots(figsize=(11, 11))
@@ -129,6 +134,10 @@ def draw_board(table, path, caption):
         axes.text(x, y, f"{name}\n{value:.2f}%", ha="center", va="center",
                   fontsize=7.5, color=ink, zorder=3)
 
+    if go_to_jail_is_empty(table):
+        jail_note = "A move onto Go To Jail finishes in jail, so that square is 0."
+    else:                                          # the board with no jail
+        jail_note = "No jail on this board: Go To Jail is an ordinary square."
     middle = WIDTH / 2
     axes.text(middle, 8.1, "How often each square is landed on", ha="center",
               fontsize=18, weight="bold", color=TEXT)
@@ -138,7 +147,7 @@ def draw_board(table, path, caption):
                     orientation="horizontal", label="Share of all finished moves (%)")
     axes.text(middle, 3.9, "Darker means more moves finish there.\n"
               "Stripes show the property groups.\n"
-              "A move onto Go To Jail finishes in jail, so that square is 0.\n"
+              f"{jail_note}\n"
               f"Margin at most ±{table['margin'].max():.3f} points.",
               ha="center", fontsize=10, color=SOFT_TEXT, linespacing=1.6)
     axes.set_xlim(0, WIDTH)

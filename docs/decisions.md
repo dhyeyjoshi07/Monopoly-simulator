@@ -39,6 +39,8 @@
 | 35 | Who the report and demo are for | teacher or examiner; teammates who code; people who don't code | teacher or examiner, and people who don't code | 2026-12-30 |
 | 36 | What the demo opens with | the answer; the live run; the code | the answer | 2026-12-30 |
 | 37 | How the live run is done | one demo command; the existing commands | one demo command | 2026-12-30 |
+| 38 | Style of the PDF report (a sample was supplied) | like the sample, with code; the same look with little code | like the sample | 2026-12-30 |
+| 39 | What happens to the Markdown report | replace it; keep both | replace it | 2026-12-30 |
 
 ## Defaults stated and not objected to
 

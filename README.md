@@ -232,7 +232,7 @@ Monopoly-simulator/
 │   ├── demo.py          # live demo
 │   └── demo_report.py   # what the demo prints
 ├── data/                # board.csv, cards.csv and their sources
-├── docs/                # decisions log, demo script and cue card
+├── docs/                # report, decisions log, demo script and cue card
 ├── results/             # saved run totals, ranked tables and charts
 ├── tests/               # pytest suite
 ├── check_setup.py
@@ -245,6 +245,7 @@ Built with Python, pandas, Matplotlib and pytest.
 
 | Document | What's in it |
 |---|---|
+| [Report](docs/report.pdf) | The full written report |
 | [Decisions log](docs/decisions.md) | Design choices and where the rules are simplified |
 | [Demo script](docs/demo_script.md) | A five-minute presentation |
 | [Cue card](docs/demo_cue_card.md) | The one-page version |

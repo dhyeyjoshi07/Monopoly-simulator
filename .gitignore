@@ -1,0 +1,36 @@
+# Files Git should leave out of the repository. Lines starting with # are notes.
+
+# The virtual environment: large, and rebuilt from requirements.txt
+.venv/
+venv/
+
+# Caches that Python and pytest make when they run
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Files that macOS, Windows and editors make for themselves
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Zip copies of the project
+*.zip
+
+# LaTeX build files (docs/report.tex and docs/report.pdf are kept)
+*.aux
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.toc
+*.xdv
+
+# Results of quick or trial runs: keep only the saved million-game files
+results/*
+!results/*_seed0_1000000.*

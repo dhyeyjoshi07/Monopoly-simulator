@@ -146,7 +146,7 @@ def main():
     for name, (pay_at_once, jail) in RUNS.items():
         rows = load(RESULTS / f"{name}_seed0_{GAMES}.csv")
         shares, simulated, gaps, stuck, simulated_stuck = compare(rows)
-        print(f"Run: {name:28} exact  simulated")
+        print(f"{'Run: ' + name:30} {'exact':>6}  simulated")
         top = sorted(range(len(SPOTS)), key=lambda spot: -shares[spot])[:5]
         for spot in top:
             print(f"  {spot_name(board, spot):28} {shares[spot]:6.3f}  {simulated[spot]:6.3f}")

@@ -59,6 +59,8 @@ def main(argv=None):
     parser.add_argument("results", nargs="?", type=Path, default=FULL_RUN,
                         help="a file written by monopoly.simulate")
     path = parser.parse_args(argv).results
+    if not path.exists():
+        parser.error(f"no saved run at {path}: first run python -m monopoly.simulate")
     rows, board = load(path), load_board()
     table = ranked_table(rows, board)
 

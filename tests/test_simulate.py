@@ -1,6 +1,7 @@
 """The big run: every game once, and the same totals however it is split."""
 
 import csv
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -64,12 +65,16 @@ def test_a_no_jail_batch_sends_nobody_to_jail():
     assert row["sq30"] == sum(g.counts.landings[30] for g in games) > 0
 
 
-def test_totals_do_not_depend_on_cores_or_batches():
+def test_totals_do_not_depend_on_cores_or_batches(monkeypatch):
     rows = sim.simulate(200, cores=1)
     assert sim.simulate(200, cores=2) == rows       # two processes, same rows
     one_batch = sim.play_batch((0, 200, 0, False, True))  # all 200 in one go
     for column in sim.SPOTS + ["cash", "jail_turns", "won"]:
         assert sim.total(rows, column) == one_batch[column]
+    asked = []                                      # Windows stops at 61
+    monkeypatch.setattr(sim, "ProcessPoolExecutor", lambda max_workers:
+                        asked.append(max_workers) or ThreadPoolExecutor())
+    assert sim.simulate(200, cores=200) == rows and asked == [61]
 
 
 def test_the_run_seed_decides_the_results():

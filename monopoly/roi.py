@@ -175,7 +175,8 @@ def main(argv=None):
 
     board = load_board()
     table = compare(runs, board, args.level)
-    buildings = "a hotel" if args.level == HOTEL else f"{args.level} houses"
+    names = {1: "1 house", HOTEL: "a hotel"}
+    buildings = names.get(args.level, f"{args.level} houses")
     caption = f"{args.games:,} games a run, seed {args.seed}, {buildings} a street"
     table_file = RESULTS / f"roi_ranking_level{args.level}_{tail}.csv"
     levels_file = RESULTS / f"roi_all_levels_{tail}.csv"

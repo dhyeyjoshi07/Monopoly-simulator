@@ -136,6 +136,9 @@ def test_main_reads_the_three_runs_and_saves_the_tables(tmp_path, monkeypatch,
     assert "a hotel a street" in capsys.readouterr().out
     assert (tmp_path / "roi_ranking_level5_seed0_100.csv").exists()
 
+    roi.main(["--games", "100", "--level", "1"])
+    assert "1 house a street" in capsys.readouterr().out
+
 
 def test_main_says_what_to_run_when_a_run_is_missing(tmp_path, monkeypatch,
                                                      capsys):

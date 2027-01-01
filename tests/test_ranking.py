@@ -68,10 +68,14 @@ def test_main_saves_the_table_and_both_pictures(tmp_path, capsys):
         assert (tmp_path / name).read_bytes().startswith(b"\x89PNG")
     assert "20 games, waiting in jail, seed 0" in capsys.readouterr().out
     for row in rows:
-        row["jail"] = 0                              # a run of the no-jail board
+        row.update(jail=0, sq30=1, in_jail=0)        # a run of the no-jail board
+    assert not charts.go_to_jail_is_empty(ranking.ranked_table(rows, BOARD))
     sim.save(rows, tmp_path / "other.csv")
     ranking.main([str(tmp_path / "other.csv")])
     assert "20 games, no jail, seed 0" in capsys.readouterr().out
+    with pytest.raises(SystemExit):                  # a mistyped file name
+        ranking.main([str(tmp_path / "missing.csv")])
+    assert "no saved run at" in capsys.readouterr().err
 
 
 def test_the_full_run_passes_sanity_checks():
@@ -82,6 +86,7 @@ def test_the_full_run_passes_sanity_checks():
     assert table["share_percent"].sum() == pytest.approx(100)
     assert table["landings"].sum() == sum(sim.total(rows, s) for s in sim.SPOTS)
     assert table.set_index("place").loc["Go To Jail", "landings"] == 0
+    assert charts.go_to_jail_is_empty(table)
 
 
 def test_the_drawn_board_has_40_squares_in_order_around_the_edge():

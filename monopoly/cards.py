@@ -15,7 +15,7 @@ class Card:
     action: str               # what it does, for example "move_to"
     square: int | None        # where "move_to" sends you
     steps: int | None         # how far "move_back" goes
-    money: int | None         # used from Phase 4
+    money: int | None         # used by the money rules
     hotel_money: int | None   # repairs: cost per hotel (money is per house)
     summary: str              # our own short description
 

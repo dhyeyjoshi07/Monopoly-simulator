@@ -16,7 +16,8 @@ from monopoly.rules import BOARD_SIZE, ROUNDS_PER_GAME
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 GAMES = 1_000_000                    # games per jail strategy
-BATCHES = 100                        # a run is saved as this many rows
+BATCHES = 100                        # a run is saved as at most this many rows
+MOST_CORES = 61                      # Windows cannot start more processes than this
 SEEDS_PER_RUN = 1_000_000_000        # each run seed owns a block of game seeds
 SPOTS = [f"sq{n}" for n in range(BOARD_SIZE)] + ["in_jail"]   # landing columns
 # The runs that are saved: name -> (pay_at_once, jail)
@@ -70,7 +71,7 @@ def simulate(games, run_seed=0, pay_at_once=False, cores=1, report=None, jail=Tr
     jobs = batch_jobs(games, run_seed, pay_at_once, jail)
     if cores == 1:                                       # no extra processes
         return collect(map(play_batch, jobs), len(jobs), report)
-    with ProcessPoolExecutor(max_workers=cores) as pool:
+    with ProcessPoolExecutor(max_workers=min(cores, MOST_CORES)) as pool:
         return collect(pool.map(play_batch, jobs), len(jobs), report)
 
 
@@ -115,7 +116,7 @@ def share(rows, spot):
 
 def run_label(row):
     """Say in words how the games behind a saved row were played."""
-    if not row.get("jail", 1):       # .get: files saved before Phase 7 lack it
+    if not row.get("jail", 1):       # .get: older saved files have no "jail" column
         return "no jail"
     return "paying at once" if row["pay_at_once"] else "waiting in jail"
 
@@ -149,6 +150,7 @@ def main(argv=None):
     if args.games < BATCHES or args.seed < 0 or args.cores < 1:
         parser.error(f"need --games {BATCHES} or more, --seed 0 or more, "
                      "--cores 1 or more")
+    args.cores = min(args.cores, MOST_CORES)
 
     print(f"Run seed {args.seed}: {args.games:,} games per run, {PIECES} pieces, "
           f"up to {ROUNDS_PER_GAME} rounds, cores used: {args.cores}")
