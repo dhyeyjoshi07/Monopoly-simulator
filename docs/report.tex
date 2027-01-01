@@ -1,0 +1,1394 @@
+% Report for the Monopoly simulator.
+% Build it inside docs/:   xelatex report.tex   (run it three times)
+% The pictures are read from ../results/. The tables and code listings are typed
+% into this file, so they do not change by themselves when code or results change.
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[a4paper,left=1.1in,right=1.1in,top=1in,bottom=1.05in,headheight=15pt]{geometry}
+\usepackage{fontspec}            % XeLaTeX fonts; the default is Latin Modern
+\usepackage{textcomp}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs,tabularx,array}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{eso-pic}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{xurl}
+\usepackage{needspace}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black]{hyperref}
+\hypersetup{pdftitle={Monopoly Landing Frequency and Property Investment Simulator},
+            pdfauthor={Dhyey Joshi}}
+
+% A thin black frame on every page
+\AddToShipoutPictureBG{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[line width=0.6pt]
+      ([shift={(14pt,14pt)}]current page.south west) rectangle
+      ([shift={(-14pt,-14pt)}]current page.north east);
+  \end{tikzpicture}}
+
+% Running header and footer; chapter openings show only the page number
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyhead[R]{\small Monopoly Simulator}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\chaptermark}[1]{\markboth{Chapter \thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{}
+\fancypagestyle{plain}{%
+  \fancyhf{}\fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{0pt}}
+
+% Code listings
+\definecolor{codebg}{gray}{0.96}
+\definecolor{codeframe}{gray}{0.72}
+\definecolor{codekey}{RGB}{0,51,179}
+\definecolor{codecomment}{RGB}{38,110,54}
+\definecolor{codestring}{RGB}{148,0,135}
+\lstset{
+  language=Python,
+  morekeywords={True,False,None,with,as},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe},
+  basicstyle=\ttfamily\fontsize{8.5}{10.3}\selectfont,
+  keywordstyle=\color{codekey},
+  commentstyle=\itshape\color{codecomment},
+  stringstyle=\color{codestring},
+  numbers=left, numberstyle=\tiny\color{gray}, numbersep=6pt,
+  xleftmargin=19pt, framexleftmargin=15pt, xrightmargin=4pt,
+  breaklines=true, breakatwhitespace=true, showstringspaces=false,
+  columns=fullflexible, keepspaces=true, upquote=true,
+  captionpos=b, aboveskip=1.1em, belowskip=0.6em, emptylines=1,
+}
+\lstdefinestyle{plain}{language={}, numbers=none, keywordstyle=, commentstyle=,
+  stringstyle=, xleftmargin=4pt, framexleftmargin=0pt}
+
+\captionsetup{font=small,labelfont=bf}
+\captionsetup[table]{position=above,skip=6pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlength{\emergencystretch}{2.5em}
+\setlist{itemsep=0.15em,topsep=0.2em}
+
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+% ------------------------------------------------------------------ title page
+\begin{titlepage}
+\centering
+\vspace*{1.0cm}
+\rule{\textwidth}{1.2pt}\\[0.8cm]
+{\LARGE\bfseries Monopoly Landing Frequency\\[0.35cm]
+and Property Investment Simulator\par}
+\vspace{0.55cm}
+\rule{\textwidth}{1.2pt}\\[1.4cm]
+
+{\large\itshape A Monte Carlo study in Python of where pieces land,\\[0.2em]
+and whether Jail changes which properties are worth buying\par}
+
+\vspace{3.4cm}
+\begin{tabular}{@{}r@{\hspace{1em}}l@{}}
+\textbf{Author:} & Dhyey Joshi \\[0.45em]
+\textbf{Technologies:} & Python 3, pandas, matplotlib, pytest \\[0.45em]
+\textbf{Methods:} & Monte Carlo simulation, seeded random numbers, \\
+ & exact probability check \\[0.45em]
+\textbf{Date:} & December 2026 \\
+\end{tabular}
+
+\vfill
+{\large\bfseries Repository:}\\[0.4em]
+\url{https://github.com/dhyeyjoshi07/Monopoly-simulator}
+\vspace*{0.6cm}
+\end{titlepage}
+
+{\setlength{\parskip}{0pt}\tableofcontents}
+
+% ------------------------------------------------------------------ abstract
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\markboth{Abstract}{}
+
+This project asks two questions about the board game Monopoly: \textbf{which
+squares do players land on most}, and should that change \textbf{what they buy}?
+The hypothesis under test is that Jail is the most visited square, and that this
+changes which properties are worth buying.
+
+A Python program played \textbf{1,000,000 games} by the US rules, each with four
+players and up to 60 rounds, and noted where every move finished. This
+\textbf{Monte Carlo} run was made once for each way of leaving jail, and once
+more with Jail removed from the board. The dice and cards come from a
+\textbf{seed}, so anyone can repeat the games exactly. A second method with no
+dice, worked out from the rules, agrees with every landing share to within 0.02
+percentage points.
+
+\textbf{What the data shows}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Jail is the most visited place.} When players wait to get out,
+3.901\% of moves end in jail. The busiest property, Illinois Avenue, gets
+3.17\%.
+\item \textbf{Jail changes what to buy, from the third house on.} With three
+houses on each street, the orange set pays back its cost fastest, in 8.8 rounds.
+With Jail removed, dark blue would be fastest.
+\item \textbf{Before that, the railroads are the best buy.} With fewer than
+three houses on each street, the four railroads pay back fastest, with or
+without Jail.
+\end{itemize}
+
+\textbf{Advice for a player:} aim for orange and build it to three houses; next
+best are the railroads, red or dark blue; leave brown and the utilities until
+last.
+
+\textbf{Limits:} the simulated players never build or trade, and the payback
+figures assume that one player owns the whole set while all three opponents are
+still in the game.
+
+% ------------------------------------------------------------------ chapter 1
+\chapter{Introduction}
+
+\section{Motivation}
+Most Monopoly players have an opinion about which properties are best. The
+printed cards give the price and the rent, but not the third thing that matters:
+\emph{how often an opponent lands there}. That is not obvious. Dice totals are
+not equally likely, a double rolls again, many cards move pieces about, and Go To
+Jail lifts a piece from one side of the board and puts it down on another.
+
+These effects are hard to combine by hand. A \textbf{simulation} is a direct way
+to measure them: let a program play the game a very large number of times and
+count what happens. Using random trials like this to estimate an answer is
+called the \textbf{Monte Carlo method}.
+
+\section{Objectives}
+\begin{enumerate}
+\item Move pieces correctly: two dice, doubles, the jail rules, Go To Jail, and
+the Chance and Community Chest movement cards.
+\item Run 1,000,000 games that can be reproduced from a random seed.
+\item Rank all 40 squares by how often moves finish on them, counting
+\emph{In Jail} separately from \emph{Just Visiting}.
+\item Rank the colour groups, railroads and utilities by return on investment,
+using landing frequency, price, house cost and rent.
+\item Document the work with a README, this report and a five-minute demo.
+\end{enumerate}
+Behind these sits one hypothesis: \emph{Jail is the most visited square, and
+this changes which properties are worth buying.} The project reports what the
+data shows, whether or not it agrees.
+
+\section{Scope}
+\textbf{Included:}
+\begin{itemize}
+\item the US board of 40 squares and its two decks of 16 cards;
+\item four players, and games of up to 60 rounds;
+\item buying property, rent, taxes, card payments and bankruptcy;
+\item both ways of leaving jail, and a what-if board with no jail.
+\end{itemize}
+\textbf{Not included} (where the simulation differs from the real game):
+\begin{itemize}
+\item no houses or hotels are built during simulated games: their costs and
+rents enter the return calculation instead, and the repairs cards cost nothing;
+\item no trading, auctions or mortgages: a property nobody buys stays with the
+bank;
+\item every player buys whatever they land on and can afford, and owners always
+ask for rent.
+\end{itemize}
+
+\section{Words used in this report}
+\begin{table}[H]
+\centering
+\caption{Words used in this report}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Word & Meaning \\
+\midrule
+Move & a dice throw that moves a piece, and what follows from it \\
+Landing & the place where a move finishes \\
+Round & one turn for each of the four players \\
+Run & a set of games played under the same rules \\
+Seed & a number that makes the dice and card order repeatable \\
+Margin & how far luck alone might move a figure (Section~\ref{sec:margin}) \\
+Rounds to pay back & cost divided by rent received per round; fewer is better \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------ chapter 2
+\chapter{System Architecture}
+
+\section{Design overview}
+The program is split by job, so that each part can be read, tested and explained
+on its own. Information flows one way: from the data files, through the rules,
+to saved totals, and from those to tables and pictures.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={rounded corners=5pt, draw=black!55, minimum width=3.5cm,
+              minimum height=1.75cm, align=center, font=\small},
+  arr/.style={-{Latex[length=2.4mm]}, thick, draw=black!70},
+  lab/.style={font=\scriptsize}]
+\node[box, fill=blue!10] (data) {\textbf{Data files}\\board.csv\\cards.csv};
+\node[box, fill=green!14, right=1.35cm of data] (rules)
+  {\textbf{Rules}\\turns, cards,\\money, dice};
+\node[box, fill=orange!18, right=1.35cm of rules] (runs)
+  {\textbf{Simulation}\\game, simulate};
+\node[box, fill=yellow!22, below=1.5cm of runs] (saved)
+  {\textbf{Saved totals}\\results/*.csv};
+\node[box, fill=violet!12, below=1.5cm of rules] (out)
+  {\textbf{Analysis}\\ranking, roi,\\charts, demo};
+\node[box, fill=black!7, below=1.5cm of data] (exact)
+  {\textbf{Dice-free check}\\exact};
+\draw[arr] (data) -- node[lab,above]{values} (rules);
+\draw[arr] (rules) -- node[lab,above]{turns} (runs);
+\draw[arr] (runs) -- node[lab,right]{totals per batch} (saved);
+\draw[arr] (saved) -- node[lab,above]{read} (out);
+\draw[arr] (data) -- node[lab,right]{values} (exact);
+\draw[arr] (exact) -- node[lab,above]{checks} (out);
+\end{tikzpicture}
+\caption{How the parts of the program fit together}
+\end{figure}
+
+\section{How a run works}
+\begin{enumerate}
+\item \code{simulate} cuts a run into 100 batches of games and shares them among
+the processor cores.
+\item Each game makes its own random generator from its seed, shuffles the two
+decks and lets four players take turns (\code{play\_game}).
+\item Each turn returns the places where its moves finished. These are added to
+counters.
+\item At the end of a batch its totals become \emph{one row} of a CSV file.
+\item \code{ranking} and \code{roi} read the rows and write the ranked tables
+and pictures. Nothing is played again.
+\end{enumerate}
+
+\section{Reproducibility and saved state}
+\label{sec:repro}
+A program's random numbers are not truly random: a generator started from the
+same \textbf{seed} produces the same sequence. Game $n$ of a run with run seed
+$s$ uses
+\begin{equation}
+  \text{game seed} = s \times 10^{9} + n ,
+\end{equation}
+so within a run no two games share a seed, and a game does not depend on which
+core played it. One generator per game drives both the dice and the card shuffles. Only its
+\code{random()} method is used, because that is the sequence Python promises to
+keep the same for a given seed~\cite{pyrandom}.
+
+Each run is saved in \code{results/} as a CSV file with one row per batch:
+games, turns, money figures and the landings on all 41 places. \code{ranking} and
+\code{roi} write their tables and pictures beside it. Every file name includes
+the seed and the number of games, so a quick run never overwrites the full
+results.
+
+% ------------------------------------------------------------------ chapter 3
+\chapter{Core Components}
+
+This chapter goes through the building blocks: the data, the dice, the cards,
+the state of a game, the money and the counters. Each has its job, its real code
+and its cost.
+
+\section{Board and card data}
+The squares and cards are not written into the program. The 40 squares are in
+\code{data/board.csv} and the 32 cards in \code{data/cards.csv}, so their values
+can be checked against the sources without reading code. A few fixed amounts,
+such as railroad rents and the \$50 to leave jail, are together in
+\code{monopoly/rules.py}. Table~\ref{tab:sources} shows what was checked.
+
+\begin{table}[H]
+\centering
+\caption{Sources of the values}
+\label{tab:sources}
+\begin{tabularx}{\textwidth}{@{}Xl@{}}
+\toprule
+Value & Sources \\
+\midrule
+Position and type of all 40 squares & \cite{rulebook,jmc} \\
+28 purchase prices & \cite{rulebook,falstad,jmc} \\
+House cost and six rents of the 22 streets & \cite{falstad,jmc} \\
+Railroad and utility rents & \cite{rulebook,falstad} \\
+Income Tax \$200 and Luxury Tax \$100 & \cite{rulebook,jmc} \\
+Rules for moving, jail, money and drawing cards & \cite{rulebook} \\
+16 Chance cards: effects and amounts & \cite{monop,wikichance,mland} \\
+16 Community Chest cards (2021 print) & \cite{wikichest,mland} \\
+Higher rent on the next-railroad and next-utility cards & \cite{monop} \\
+Cost of a hotel (light blue, red, green, dark blue) &
+\cite{rulebook,rulebookau,wikipark} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Where two or more sources cover the same value, they agree. The board drawing in
+the rulebook shows the London edition: its squares sit in the same positions, and
+where it prints an amount, that amount matches. A hotel costs one house plus the
+four it replaces; for brown, pink, orange and yellow this is assumed from the
+other four colours. Card descriptions are in the project's own words.
+
+\textbf{Cost:} the files are read once for each batch of games, not for every
+game, and looking up a square by its number takes $O(1)$ time.
+
+\section{Dice and the seed}
+Dice must be fair, repeatable and replaceable in tests. \code{make\_dice} takes a
+seeded generator and returns a \code{roll()} function, so a test can swap in one
+that returns any throws it likes.
+\begin{lstlisting}[caption={Two dice from a seeded generator (\texttt{monopoly/dice.py})}]
+def make_dice(rng):
+    """Build a roll() function that throws two dice using the generator rng."""
+
+    def roll():
+        first = int(rng.random() * 6) + 1   # random() is from 0 up to, not including, 1
+        second = int(rng.random() * 6) + 1  # so each die is 1, 2, 3, 4, 5 or 6
+        return first, second
+
+    return roll  # hand back the function itself, without calling it
+\end{lstlisting}
+\code{rng.random()} is from 0 up to, not including, 1, so times 6, cut to a whole
+number, plus 1, it is a fair die. Totals of two dice are \emph{not} equally likely:
+of the 36 ways they can fall, six make 7 and only one makes 2.
+
+\section{Card decks}
+A deck is a list with the top card first. It is shuffled once per game, and a
+drawn card goes to the bottom, except Get Out of Jail Free, which the player keeps
+until it is used. Movement matters: 10 of the 16 Chance cards move the piece, but
+only 2 of the 16 Community Chest cards.
+\begin{lstlisting}[caption={A card, the two decks and drawing (\texttt{monopoly/cards.py})}]
+@dataclass(frozen=True, slots=True)   # frozen=True: a printed card never changes
+class Card:
+    deck: str                 # "chance" or "community_chest"
+    action: str               # what it does, for example "move_to"
+    square: int | None        # where "move_to" sends you
+    steps: int | None         # how far "move_back" goes
+    money: int | None         # used by the money rules
+    hotel_money: int | None   # repairs: cost per hotel (money is per house)
+    summary: str              # our own short description
+
+
+def new_decks(cards, rng):
+    """Split the cards into the two decks and shuffle each one."""
+    decks = {}
+    for name in DECK_NAMES:
+        deck = [card for card in cards if card.deck == name]
+        deck.sort(key=lambda card: rng.random())   # give each card a random number
+        decks[name] = deck                         # the first item is the top card
+    return decks
+
+
+def draw(deck):
+    """Take the top card. All except Get Out of Jail Free go to the bottom."""
+    card = deck.pop(0)
+    if card.action != "jail_free":   # a player keeps that one until it is used
+        deck.append(card)
+    return card
+\end{lstlisting}
+\textbf{Cost:} shuffling $d = 16$ cards takes $O(d \log d)$ time, and drawing
+takes constant time, since $d$ never changes.
+
+\section{Players and the table}
+A \code{Player} holds what changes for one player, and a \code{Table} holds what
+everyone shares: the dice, the decks and the bank. A turn is then a function of
+one player and one table.
+\begin{lstlisting}[caption={A player and the table (\texttt{monopoly/turns.py})}]
+@dataclass(slots=True)
+class Player:
+    """One player: where the piece is and what the player has."""
+
+    position: int = 0       # square number; every piece starts on GO (0)
+    in_jail: bool = False   # True only while locked up
+    failed_rolls: int = 0   # missed tries at rolling a double to get out
+    jail_cards: list = field(default_factory=list)   # a new, empty list each
+    cash: int = START_CASH
+    bankrupt: bool = False  # True once out of the game
+    name: str = "P1"
+
+
+@dataclass(slots=True)
+class Table:
+    """What all the pieces share: the dice, the two card decks and the bank."""
+
+    roll: Callable                              # returns two dice
+    decks: dict                                 # deck name -> list of cards
+    drawn: list = field(default_factory=list)   # cards drawn in the latest turn
+    bank: money.Bank | None = None              # None: movement only, no money
+    jail: bool = True    # False: a what-if board where nothing sends you to jail
+\end{lstlisting}
+Square 10 is two places at once: a visitor is Just Visiting and a prisoner is In
+Jail. They are counted separately, so In Jail gets its own counting slot, number
+40. With \code{bank = None} the program only moves pieces, with no money; with
+\code{jail = False} it plays the what-if board.
+
+\section{Money and property}
+The \code{Bank} remembers who owns each square. Payments go through \code{pay},
+so bankruptcy is handled in one place: a player who cannot pay loses everything
+at once, to the player owed or back to the bank.
+\begin{lstlisting}[caption={Paying and bankruptcy (\texttt{monopoly/money.py})}]
+@dataclass(slots=True)
+class Bank:
+    """What the money rules need to know about one game."""
+
+    board: list     # the 40 squares from board.csv
+    players: list   # everyone who started the game
+    groups: dict    # colour -> its squares, from colour_groups()
+    owners: list = field(default_factory=lambda: [None] * BOARD_SIZE)  # None: unowned
+
+
+def pay(table, player, amount, creditor):
+    """Move money from a player to creditor (None means the bank)."""
+    if player.cash < amount:
+        go_bankrupt(table, player, creditor)
+        return
+    player.cash -= amount
+    if creditor is not None:
+        creditor.cash += amount
+
+
+def go_bankrupt(table, player, creditor):
+    """Hand everything to the creditor, or back to the bank, and leave the game."""
+    player.bankrupt = True
+    if creditor is None:                          # owed the bank
+        for card in player.jail_cards:
+            table.decks[card.deck].append(card)   # under its own deck again
+    else:                                         # owed a player: they get it all
+        creditor.cash += player.cash
+        creditor.jail_cards.extend(player.jail_cards)
+    player.cash = 0
+    player.jail_cards.clear()
+    owners = table.bank.owners
+    for square in range(BOARD_SIZE):
+        if owners[square] is player:
+            owners[square] = creditor             # None makes it unowned again
+\end{lstlisting}
+Rent depends on the kind of square. A street doubles its bare rent when its owner
+has the whole colour; a railroad's rent grows with the number of railroads owned;
+a utility charges a multiple of the dice total.
+\begin{lstlisting}[caption={What a visitor owes (\texttt{monopoly/money.py})}]
+def rent_due(table, square, dice, card_action=None):
+    """What a visitor owes the owner of this square."""
+    bank = table.bank
+    info = bank.board[square]
+    owner = bank.owners[square]
+    if info["type"] == "street":
+        full_set = all(bank.owners[s] is owner for s in bank.groups[info["group"]])
+        return info["rent"] * (COLOUR_SET_FACTOR if full_set else 1)
+    if info["type"] == "railroad":
+        rent = RAILROAD_RENT[sum(bank.owners[s] is owner for s in RAILROAD_SQUARES)]
+        if card_action == "nearest_railroad":
+            return rent * NEAREST_RAILROAD_FACTOR
+        return rent
+    if card_action == "nearest_utility":          # the card asks for a new throw
+        first, second = table.roll()
+        return NEAREST_UTILITY_MULTIPLIER * (first + second)
+    owned = sum(bank.owners[s] is owner for s in UTILITY_SQUARES)
+    return UTILITY_MULTIPLIER[owned] * dice
+\end{lstlisting}
+\textbf{Cost:} paying, buying and working out rent take $O(1)$ time, since a set
+has at most four squares. A bankruptcy looks at each square once, $O(N)$ for
+$N = 40$.
+
+\needspace{22\baselineskip}
+\section{Counters}
+The program never stores the millions of moves. It keeps 41 landing counters and
+three other numbers, and adds to them after every turn, so the memory needed does
+not grow with the number of turns.
+\begin{lstlisting}[caption={The counters (\texttt{monopoly/counting.py})}]
+@dataclass(slots=True)
+class Counts:
+    landings: list = field(default_factory=lambda: [0] * SPOTS)   # one per place
+    jail_turns: int = 0   # turns stuck in jail (arriving is a landing, not this)
+    turns: int = 0        # every turn taken, stuck or not
+    card_rail: int = 0    # trips to a railroad by card (these pay double rent)
+
+
+def record(counts, finishes, drawn=()):
+    """Add one turn's result, and the cards drawn in it, to the totals."""
+    counts.turns += 1
+    counts.card_rail += sum(card.action == "nearest_railroad" for card in drawn)
+    if not finishes:                  # an empty list: no move, so stuck in jail
+        counts.jail_turns += 1
+    for spot in finishes:             # every move counts, so doubles count twice
+        counts.landings[spot] += 1
+\end{lstlisting}
+A turn that returns an empty list made no move: the piece is stuck in jail. A
+turn with doubles returns several finishes, and each one is counted.
+\textbf{Cost:} recording a turn takes $O(1)$ time, with at most three finishes.
+
+\section{Components and requirements}
+\begin{table}[H]
+\centering
+\caption{Which part meets which requirement}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+& Requirement & Met by \\
+\midrule
+R1 & Correct movement & \code{turns}, \code{cards}, \code{dice} \\
+R2 & Reproducible million-game run & \code{simulate} and its seeds \\
+R3 & Landing table and chart & \code{counting}, \code{ranking}, \code{charts} \\
+R4 & Return on investment & \code{money}, \code{roi} \\
+R5 & README, report and demo & \code{README.md}, \code{docs/}, \code{demo} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------ chapter 4
+\chapter{Implementation Details}
+
+\section{One turn}
+Algorithm~\ref{alg:turn} follows \code{take\_turn} in \code{turns.py}, and
+Algorithm~\ref{alg:wait} follows \code{wait\_in\_jail}. A turn returns the list
+of places where its moves finished.
+
+\begin{algorithm}[H]
+\caption{Playing one turn}
+\label{alg:turn}
+\begin{algorithmic}[1]
+\Function{TakeTurn}{player, table, payAtOnce}
+  \If{player is in jail}
+    \If{player holds a jail card \textbf{and} (payAtOnce \textbf{or} third turn)}
+      \State hand in the card and leave jail
+    \ElsIf{payAtOnce \textbf{and} cash $\geq$ \$50}
+      \State pay \$50 and leave jail
+    \Else
+      \State \Return \Call{WaitInJail}{player, table}
+    \EndIf
+  \EndIf
+  \State finishes $\gets$ empty list; \quad doubles $\gets 0$
+  \Loop
+    \State $(a, b) \gets$ roll the dice
+    \If{$a = b$}
+      \State doubles $\gets$ doubles $+ 1$
+      \If{doubles $= 3$ \textbf{and} the board has a jail}
+        \State send the player to jail and add \emph{In Jail} to finishes
+        \State \Return finishes \Comment{this throw is not moved}
+      \EndIf
+    \EndIf
+    \State add \Call{Move}{player, table, $a + b$} to finishes
+    \If{$a \neq b$ \textbf{or} doubles $= 3$ \textbf{or} player jailed or bankrupt}
+      \State \Return finishes
+    \EndIf
+  \EndLoop
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{A turn spent waiting in jail}
+\label{alg:wait}
+\begin{algorithmic}[1]
+\Function{WaitInJail}{player, table}
+  \State $(a, b) \gets$ roll the dice
+  \If{$a \neq b$}
+    \State failed $\gets$ failed $+ 1$
+    \If{failed $< 3$}
+      \State \Return empty list \Comment{a stuck turn}
+    \EndIf
+    \State pay \$50
+    \If{that bankrupts the player}
+      \State \Return empty list
+    \EndIf
+  \EndIf
+  \State leave jail
+  \State \Return [\Call{Move}{player, table, $a + b$}] \Comment{one move only}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\section{Obeying a square or a card}
+\code{arrive} deals with the square a piece has reached: Go To Jail, a card
+square, or property and tax. \code{follow} carries out a card and, if the card
+moved the piece, obeys the new square too, mostly by calling \code{arrive}
+again. So a chain works as it should: ``go
+back three spaces'' from the last Chance square lands on Community Chest, and
+another card is drawn.
+\begin{lstlisting}[caption={Obeying a square or a card (\texttt{monopoly/turns.py})}]
+def arrive(player, table, dice):
+    """Obey the square the piece is on. Return where the move finished."""
+    if player.position == GO_TO_JAIL_SQUARE and table.jail:
+        send_to_jail(player)
+        return IN_JAIL                      # the finish is jail, not square 30
+    deck_name = CARD_SQUARES.get(player.position)
+    if deck_name is None:                   # not a card square
+        if table.bank:
+            money.land(table, player, dice)     # buy, pay rent or pay tax
+        return player.position
+    card = draw(table.decks[deck_name])
+    table.drawn.append(card)
+    return follow(player, table, card, dice)
+
+
+def follow(player, table, card, dice):
+    """Do what a card says."""
+    if card.action == "go_to_jail":
+        if not table.jail:
+            return player.position          # no jail: the card does nothing
+        send_to_jail(player)                # not past GO, so no salary
+        return IN_JAIL
+    if card.action == "move_to":
+        jump_to(player, table, card.square)
+        return arrive(player, table, dice)
+    if card.action == "move_back":          # backwards, so no salary
+        player.position = (player.position - card.steps) % BOARD_SIZE
+        return arrive(player, table, dice)  # may be another card square
+    if card.action in ("nearest_railroad", "nearest_utility"):
+        squares = (RAILROAD_SQUARES if card.action == "nearest_railroad"
+                   else UTILITY_SQUARES)
+        jump_to(player, table, next_square(player.position, squares))
+        if table.bank:                      # these two cards raise the rent
+            money.land(table, player, dice, card.action)
+        return player.position
+    if card.action == "jail_free":
+        if table.jail:
+            player.jail_cards.append(card)  # keep it for later
+        else:                               # no jail: a blank card, so back
+            table.decks[card.deck].append(card)     # under its deck
+    elif table.bank:
+        money.card_money(table, player, card)
+    return player.position
+\end{lstlisting}
+
+\section{What counts as a landing}
+\begin{itemize}
+\item A landing is counted where each move \emph{finishes}, including each extra
+move after a double.
+\item If a card moves the piece, only the destination counts, not the Chance or
+Community Chest square where the card was drawn.
+\item A piece sent to jail finishes \emph{In Jail}, so the Go To Jail square
+records nothing.
+\item Each later turn spent stuck in jail goes into a separate counter. It is not
+a landing.
+\end{itemize}
+
+\section{The jail rules}
+There are three ways in: landing on Go To Jail, drawing a Go to Jail card, and
+throwing a third double in a row. Being sent to jail ends the turn and pays no GO
+salary. Both ways of getting out are simulated:
+\begin{description}
+\item[Wait] Try for a double on up to three turns. A double moves the piece and
+ends the turn. After the third miss, pay \$50 and move by that roll.
+\item[Pay at once] Pay \$50 at the start of the next turn and play it normally. A
+player with less than \$50 waits and rolls instead.
+\end{description}
+A Get Out of Jail Free card takes the place of the \$50.
+
+\section{Money and the length of a game}
+Each player starts with \$1,500 and collects \$200 for passing GO, buys any
+property they land on and can afford, and pays rent, taxes and card charges. A
+game ends after 60 rounds, or earlier if one player is left.
+
+The limit of 60 rounds was chosen from a trial of 1,000 games (\code{python -m
+monopoly.game many}). Without houses or trading a winner rarely appears. The
+four players' total cash fell from \$6,000 to \$2,887 by round 15, while they
+were buying, and then rose to \$7,620 by round 60. By then 27.9 of the 28
+properties were sold, 9.7\% of games had seen a bankruptcy and only 0.2\% had a
+winner. A trial this small can be out by a point or two: over all the games of
+the main run the two shares are 11.1\% and 0.3\%.
+
+\section{The Monte Carlo runner}
+\label{sec:runner}
+One game is one random sample. \code{play\_game} plays it from its seed:
+\begin{lstlisting}[caption={One whole game (\texttt{monopoly/game.py})}]
+def play_game(board, cards, seed, rounds=ROUNDS_PER_GAME, pay_at_once=False,
+              start_cash=START_CASH, watch=None, jail=True):
+    """Play one game: up to the round limit, or until one player is left."""
+    rng = random.Random(seed)                  # one seed fixes the whole game
+    players = [Player(name=f"P{n}", cash=start_cash) for n in range(1, PIECES + 1)]
+    bank = Bank(board, players, colour_groups(board))
+    table = Table(make_dice(rng), new_decks(cards, rng), bank=bank, jail=jail)
+    counts = Counts()
+    for number in range(1, rounds + 1):
+        for player in players:
+            if player.bankrupt:
+                continue                       # out of the game
+            finishes = take_turn(player, table, pay_at_once)
+            record(counts, finishes, table.drawn)
+            if watch:                          # lets the demo look on
+                watch(number, player, finishes, table)
+            if len(still_in(table)) == 1:
+                return Result(counts, number, table)
+    return Result(counts, rounds, table)
+\end{lstlisting}
+The runner plays a million of these for each set of rules. The games are
+independent, so the work can be split: a run is cut into 100 batches, and a pool
+of processes, one for each processor core, plays them side by side.
+\begin{lstlisting}[caption={Seeds, batches and cores (\texttt{monopoly/simulate.py})}]
+def game_seed(run_seed, number):
+    """The seed of game `number` in the run with this run seed."""
+    return run_seed * SEEDS_PER_RUN + number
+
+
+def batch_jobs(games, run_seed, pay_at_once, jail=True):
+    """Cut a run into batches: which games each one plays, and how."""
+    size = math.ceil(games / BATCHES)
+    return [(first, min(size, games - first), run_seed, pay_at_once, jail)
+            for first in range(0, games, size)]
+
+
+def simulate(games, run_seed=0, pay_at_once=False, cores=1, report=None, jail=True):
+    """Play the games and return one row per batch, in game order."""
+    jobs = batch_jobs(games, run_seed, pay_at_once, jail)
+    if cores == 1:                                       # no extra processes
+        return collect(map(play_batch, jobs), len(jobs), report)
+    with ProcessPoolExecutor(max_workers=min(cores, MOST_CORES)) as pool:
+        return collect(pool.map(play_batch, jobs), len(jobs), report)
+\end{lstlisting}
+Each batch comes back as one row of totals, in batch order. On macOS and Windows
+every extra process starts by importing the program afresh, so each script starts
+its work only under \code{if \_\_name\_\_ == "\_\_main\_\_":}.
+
+\section{Measuring the luck that is left}
+\label{sec:margin}
+Another seed would give slightly different figures. To see how different, the
+program works out a figure once for every batch and looks at how those values
+spread. With batch values $x_1, \dots, x_B$, their mean $\bar{x}$ and $B = 100$,
+\begin{equation}
+  s = \sqrt{\frac{1}{B-1} \sum_{b=1}^{B} \left( x_b - \bar{x} \right)^2},
+  \qquad
+  \text{margin} = \frac{2s}{\sqrt{B}} .
+\end{equation}
+$s / \sqrt{B}$ is the \textbf{standard error}. A range of two standard errors
+either side catches the true value about 95 times in 100. Two neighbours in a
+ranking are \emph{too close to call} when their ranges overlap.
+
+\section{The dice-free calculation}
+A simulation can be wrong in ways that still look sensible. As a check,
+\code{exact} finds the same shares with no random numbers: it starts with all the
+probability on GO and pushes it through 60 turns, splitting it over the 36 ways
+the dice can fall. It is written from the rules, separately from \code{turns.py}.
+\begin{lstlisting}[caption={Where a move can finish, without dice (\texttt{monopoly/exact.py})}]
+def finish_chances(square, decks, jail=True):
+    """A move has reached `square`. Where can it finish? Returns {spot: chance}."""
+    if square == GO_TO_JAIL_SQUARE and jail:
+        return {IN_JAIL: 1.0}
+    if square not in CARD_SQUARES:
+        return {square: 1.0}
+    deck = decks[CARD_SQUARES[square]]
+    chances = {}
+    for card in deck:                           # each card: 1 chance in 16
+        target = card_target(card, square, jail)
+        if target is None:                      # the piece stays here
+            add(chances, square, 1 / len(deck))
+        else:                                   # it moves, and may draw again
+            for spot, chance in finish_chances(target, decks, jail).items():
+                add(chances, spot, chance / len(deck))
+    return chances
+\end{lstlisting}
+It simplifies three things: every card is equally likely at every draw, nobody
+keeps a Get Out of Jail Free card, and there is no money, so nobody goes
+bankrupt.
+
+\section{Return on investment}
+\label{sec:roi}
+The ten sets are the eight colour groups, the four railroads taken together and
+the two utilities taken together.
+For each, suppose one player owns the whole set, with $\ell$ houses on each
+street ($\ell = 5$ means a hotel). The \textbf{cost} is the printed prices plus
+the houses:
+\begin{equation}
+  C(\ell) = \sum_{q \in \text{set}} \left( p_q + \ell \, h_q \right),
+\end{equation}
+where $p_q$ is the price of square $q$ and $h_q$ the cost of a house there (zero
+for railroads and utilities). The \textbf{rent that one opponent turn brings in},
+on average, is counted in the simulated games:
+\begin{equation}
+  r(\ell) = \frac{\sum_{q \in \text{set}} n_q \, R_q(\ell) + E}{T},
+\end{equation}
+where $n_q$ is the number of landings on $q$, $R_q(\ell)$ the rent there, $T$ the
+number of turns taken, and $E$ the extra rent from ``next railroad'' cards, which
+charge double ($E = 0$ for other sets). With three opponents,
+\begin{equation}
+  \text{rounds to pay back} = \frac{C(\ell)}{3 \, r(\ell)},
+  \qquad
+  \text{return per round} = \frac{3 \, r(\ell)}{C(\ell)} \times 100\% .
+\end{equation}
+The value of one more \textbf{building step} is its extra cost divided by the
+extra rent it brings in each round:
+\begin{equation}
+  \text{step rounds} =
+  \frac{C(\ell) - C(\ell - 1)}{3 \left( r(\ell) - r(\ell - 1) \right)} .
+\end{equation}
+Utility rent uses an average dice total of 7. A separate check of 3,000 games
+found that the throws which really brought pieces to a utility averaged 6.8, so
+utilities are if anything a little slower than shown.
+\begin{lstlisting}[caption={Rent per turn and payback (\texttt{monopoly/roi.py})}]
+def rent_per_turn(rows, board, group, level):
+    """The rent that one opponent turn brings in, on average, in a saved run."""
+    dollars = sum(total(rows, f"sq{s}") * rent(board, s, level)
+                  for s in property_sets(board)[group])
+    if group == "railroad":        # "next railroad" cards charge double, so
+        extra = NEAREST_RAILROAD_FACTOR - 1     # add the extra share once more
+        dollars += total(rows, "card_rail") * extra * RAILROAD_RENT[4]
+    return dollars / total(rows, "turns")
+
+
+def payback(rows, board, group, level):
+    """One set at one building level: cost, income and rounds to pay back."""
+    cost = investment(board, property_sets(board)[group], level)
+    income = OPPONENTS * rent_per_turn(rows, board, group, level)
+    return {"group": group, "level": level, "cost": cost,
+            "rent_per_round": income,
+            "rounds_to_pay_back": cost / income,
+            "return_per_round_percent": 100 * income / cost}
+\end{lstlisting}
+
+% ------------------------------------------------------------------ chapter 5
+\chapter{Results and Buying Strategy}
+
+\section{The three runs}
+Each run is 1,000,000 games of up to 60 rounds, with run seed 0. \emph{Wait in
+jail} is the main run, \emph{pay at once} is the other jail strategy, and
+\emph{no jail} is the what-if board: nothing sends a piece to jail, Go To Jail is
+an ordinary square, and a third double is moved like any other throw and ends the
+turn.
+
+\begin{table}[H]
+\centering\small
+\caption{Totals of the three million-game runs}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+& Wait in jail & Pay at once & No jail \\
+\midrule
+Turns taken & 234,822,924 & 233,934,416 & 236,199,450 \\
+Landings (finished moves) & 259,092,539 & 277,560,374 & 282,104,296 \\
+Turns stuck in jail & 15,077,431 & 16,460 & 0 \\
+Games with a bankruptcy & 11.1\% & 12.7\% & 8.0\% \\
+Games with a winner & 0.3\% & 0.4\% & 0.1\% \\
+End cash, all four players & \$7,615 & \$7,935 & \$9,287 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Which squares are landed on most}
+A share is the part of all finished moves that ended on a place. Table
+\ref{tab:top} gives the first ten, with Just Visiting for comparison.
+Figure~\ref{fig:bars} shows all 41 places and Figure~\ref{fig:board} puts the
+shares on the board.
+
+\begin{table}[H]
+\centering
+\caption{The most landed-on places (wait in jail)}
+\label{tab:top}
+\begin{tabular}{@{}rllrr@{}}
+\toprule
+Rank & Place & Group & Share & Margin \\
+\midrule
+1 & In Jail & -- & 3.901\% & 0.002 \\
+2 & Illinois Avenue & red & 3.172\% & 0.002 \\
+3 & Reading Railroad & railroad & 3.052\% & 0.002 \\
+4 & B. \& O. Railroad & railroad & 3.048\% & 0.002 \\
+5 & GO & -- & 3.021\% & 0.002 \\
+6 & Tennessee Avenue & orange & 3.004\% & 0.002 \\
+7 & New York Avenue & orange & 2.997\% & 0.002 \\
+8 & Free Parking & -- & 2.996\% & 0.002 \\
+9 & St. James Place & orange & 2.872\% & 0.002 \\
+10 & Pennsylvania Railroad & railroad & 2.863\% & 0.002 \\
+\midrule
+29 & Just Visiting & -- & 2.368\% & 0.002 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+What the data shows:
+\begin{itemize}
+\item \textbf{In Jail comes first,} with 3.901\% of landings (margin
+0.002). Counting its stuck turns as well raises it to 9.19\%.
+Paying at once hardly changes the arrivals: 3.916\% (margin
+0.002).
+\item Just Visiting is a separate place, ranked 29th with
+2.368\%. The whole corner is 6.27\%.
+\item All three orange streets are in the first nine, and Illinois Avenue is the
+most visited property.
+\item The three Chance squares are near the bottom, because most Chance cards
+move the piece away. Go To Jail is zero.
+\item Some neighbours are too close to call: New York Avenue and Free Parking;
+North Carolina Avenue and Boardwalk; and Income Tax, Just Visiting and Short
+Line.
+\end{itemize}
+
+\textbf{The first half of the hypothesis holds:} In Jail is the most common
+finish. Section~\ref{sec:change} tests the second half.
+
+\begin{figure}[p]
+\centering
+\makebox[\textwidth][c]{\includegraphics[width=1.08\textwidth]{../results/bars_wait_seed0_1000000.png}}
+\caption{All 41 places ranked by their share of landings}
+\label{fig:bars}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.84\textwidth]{../results/board_wait_seed0_1000000.png}
+\caption{The board shaded by how often moves finish on each square (zoom in to
+read the names)}
+\label{fig:board}
+\end{figure}
+
+\section{What each set pays back}
+The question is how many rounds of rent it takes to get back what a set cost
+(Section~\ref{sec:roi}). Table~\ref{tab:roi} puts three houses on each street;
+railroads and utilities take no houses. Fewer rounds is better.
+
+\begin{table}[H]
+\centering\small
+\caption{Rounds to pay back with three houses a street and three opponents}
+\label{tab:roi}
+\begin{tabular}{@{}rlrrrrr@{}}
+\toprule
+Rank & Set & Cost & Rent/round & Rounds & Pay at once & No jail (rank) \\
+\midrule
+1 & Orange & \$1,460 & \$166 & 8.77 & 8.13 & 9.06 (3) \\
+2 & Railroads & \$800 & \$81 & 9.83 & 9.07 & 8.97 (2) \\
+3 & Red & \$2,030 & \$206 & 9.86 & 9.07 & 9.64 (5) \\
+4 & Dark blue & \$1,950 & \$196 & 9.95 & 9.26 & 8.18 (1) \\
+5 & Yellow & \$2,150 & \$212 & 10.14 & 9.39 & 10.07 (6) \\
+6 & Pink & \$1,340 & \$120 & 11.20 & 10.52 & 10.10 (7) \\
+7 & Light blue & \$770 & \$67 & 11.44 & 10.70 & 9.58 (4) \\
+8 & Green & \$2,720 & \$235 & 11.56 & 10.73 & 10.95 (8) \\
+9 & Brown & \$420 & \$19 & 22.22 & 20.67 & 18.67 (9) \\
+10 & Utilities & \$300 & \$13 & 23.09 & 22.15 & 22.06 (10) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The last two columns repeat the calculation with the other two runs. The margin
+of every figure in the Rounds column is at most 0.012, so no two
+neighbours in that column are too close to call.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{../results/roi_chart_level3_seed0_1000000.png}
+\caption{Payback order with jail and with jail removed}
+\end{figure}
+
+\section{Does Jail change what to buy?}
+\label{sec:change}
+The test is to play games with one rule removed, so that nothing sends a piece to
+jail, and to compare. Table~\ref{tab:best} shows the winner at every building
+level.
+
+\begin{table}[H]
+\centering
+\caption{The fastest set at each building level (rounds to pay back)}
+\label{tab:best}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Building level & With jail & Jail removed \\
+\midrule
+No houses & Railroads (9.83) & Railroads (8.97) \\
+1 house & Railroads (9.83) & Railroads (8.97) \\
+2 houses & Railroads (9.83) & Railroads (8.97) \\
+3 houses & Orange (8.77) & Dark blue (8.18) \\
+4 houses & Orange (7.81) & Light blue (7.70) \\
+Hotel & Orange (7.25) & Light blue (6.58) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Yes, from the third house on.} Up to two houses the railroads lead on
+both boards. With three houses orange leads with Jail, but dark blue would lead
+without it. With four houses or a hotel, light blue would lead without Jail.
+Table~\ref{tab:visits} shows why: visits move from one part of the board to
+another.
+
+\begin{table}[H]
+\centering
+\caption{Landings on each set per 100 turns}
+\label{tab:visits}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Set & With jail & No jail & Change \\
+\midrule
+Dark blue & 5.17 & 6.30 & $+22\%$ \\
+Brown & 4.63 & 5.53 & $+20\%$ \\
+Light blue & 8.01 & 9.56 & $+19\%$ \\
+Pink & 8.55 & 9.51 & $+11\%$ \\
+Railroads & 12.50 & 13.70 & $+10\%$ \\
+Green & 8.42 & 8.87 & $+5\%$ \\
+Utilities & 6.19 & 6.48 & $+5\%$ \\
+Red & 9.55 & 9.77 & $+2\%$ \\
+Yellow & 8.66 & 8.72 & $+1\%$ \\
+Orange & 9.79 & 9.46 & $-3\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Jail picks pieces up at Go To Jail and puts them down at square 10. From square
+10 the orange streets are 6, 8 and 9 squares ahead, all common dice totals. From
+Go To Jail the dark blue streets are 7 and 9 squares ahead, also common totals,
+so they lose the most visitors to the jump. Green is only 1, 2 and 4 squares
+ahead, totals that two dice make less often or not at all, so it loses little.
+Brown and light blue lose
+as well, because the piece jumps back instead of going on round the board.
+
+Removing Jail also lets pieces move more often (1.19 moves a turn instead of
+1.10). That alone would speed up every set alike, so the change in \emph{order}
+comes from where the pieces go.
+
+\section{Waiting in jail or paying at once}
+This choice matters much less. If everyone pays at once, opponents move more, so
+every set pays back 4\% to 8\% sooner. With three houses
+the order stays the same apart from red and the railroads, which are tied.
+
+Late in a real game, staying in jail also keeps a piece away from high rents,
+which games without houses cannot measure.
+
+\section{How much to build}
+\begin{table}[H]
+\centering
+\caption{Rounds to pay back at each building level (wait in jail)}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{6}{c}{Houses on each street} \\
+\cmidrule(l){2-7}
+Set & 0 & 1 & 2 & 3 & 4 & Hotel \\
+\midrule
+Orange & 65.0 & 39.9 & 19.1 & 8.8 & 7.8 & 7.3 \\
+Railroads & 9.8 & -- & -- & -- & -- & -- \\
+Red & 63.3 & 42.1 & 20.5 & 9.9 & 9.7 & 9.6 \\
+Dark blue & 56.0 & 39.3 & 18.0 & 9.9 & 10.0 & 10.0 \\
+Yellow & 68.0 & 42.5 & 19.3 & 10.1 & 10.1 & 10.1 \\
+Pink & 80.4 & 54.1 & 25.3 & 11.2 & 9.8 & 9.5 \\
+Light blue & 99.9 & 58.7 & 27.6 & 11.4 & 9.2 & 7.9 \\
+Green & 68.4 & 44.1 & 20.5 & 11.6 & 11.6 & 11.8 \\
+Brown & 142.8 & 104.7 & 50.8 & 22.2 & 15.5 & 12.7 \\
+Utilities & 23.1 & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Taken one step at a time, the third house pays back fastest on seven of the eight
+colours: in 2.8 rounds on orange and in 3.3 to
+4.5 rounds on the other six. Brown is the exception, where the step to
+a hotel is fastest (6.5 rounds).
+
+\section{A buying strategy}
+\begin{enumerate}
+\item \textbf{Aim for orange.} It pays back fastest once it has three houses or
+more.
+\item \textbf{Until you can build three houses, the railroads are the best thing
+to own,} at 9.8 rounds. They need no houses, so \$800 is the whole bill.
+\item \textbf{Take one colour to three houses} before spreading money elsewhere.
+\item \textbf{Red and dark blue come next,} close to 10 rounds with three houses.
+\item \textbf{Green earns the most} (\$235 a round) but also costs the most
+(\$2,720).
+\item \textbf{Leave brown and the utilities until last:} brown takes 22 rounds
+with three houses, and the utilities 23.
+\end{enumerate}
+
+\section{What these results do not cover}
+\begin{itemize}
+\item One player is assumed to own the whole set, and all three opponents to stay
+in the game. Nobody trades, so how hard a set is to get is not measured.
+\item The figures measure how fast money comes back, not whether a player can
+afford to build, or survive a bad run meanwhile.
+\item The visit counts come from games without houses.
+\item Margins measure luck only, not how realistic the rules and habits are.
+\end{itemize}
+
+% ------------------------------------------------------------------ chapter 6
+\chapter{Command Reference}
+Run the commands in the project folder, with Python 3.12 or newer. Set up once;
+in each new terminal, repeat the \code{source} or \code{Activate.ps1} line. If
+PowerShell blocks it, run \code{Set-ExecutionPolicy -Scope CurrentUser RemoteSigned}.
+
+\begin{lstlisting}[style=plain,caption={Setup}]
+# macOS
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+# Windows (PowerShell)
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+\end{lstlisting}
+
+\begin{table}[H]
+\centering\small
+\caption{Commands}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Command & What it does \\
+\midrule
+\code{python check\_setup.py} & checks the Python version and the environment \\
+\code{python -m pytest -q} & runs the tests \\
+\code{python -m monopoly.demo} & shows new games beside the saved million \\
+\code{python -m monopoly.simulate} & the three runs; writes one CSV file each \\
+\code{python -m monopoly.ranking} & ranked table of places and two pictures \\
+\code{python -m monopoly.roi} & payback tables and chart \\
+\code{python -m monopoly.exact} & dice-free shares beside the saved ones \\
+\code{python -m monopoly.game} & one game: first rounds and final standings \\
+\code{python -m monopoly.game many} & 1,000 games: how money develops \\
+\code{python -m monopoly.turns} & follows one piece for 20 turns \\
+\code{python -m monopoly.counting} & ten busiest places in 100,000 rounds \\
+\code{python -m monopoly.board} & checks that the board file loads \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Options.} \code{--games N} sets the games in each run (at least 100;
+1,000,000 by default, 10,000 in the demo); for \code{roi} it picks the saved runs
+to read. \code{--seed N} picks other games, \code{--cores N} limits the processor
+cores, and \code{--level N} sets the houses a street for \code{roi} (0 to 4, or 5
+for a hotel). \code{ranking} can read another saved run. The demo's expected screen
+is in \code{docs/demo\_script.md}.
+
+% ------------------------------------------------------------------ chapter 7
+\chapter{Testing}
+
+\section{Approach}
+The project has 128 automated tests, run with \code{python -m pytest
+-q}. Where possible a test does not rely on luck. It hands the program a list of
+dice throws and, if needed, a card placed on top of a deck
+(\code{tests/helpers.py}), so that one rule is checked in a situation set up by
+hand. A few tests do the opposite: they use many seeded throws and compare a frequency
+with a figure that is known from theory or published.
+
+\section{Tests by module}
+\begin{table}[H]
+\centering\small
+\caption{The 128 tests}
+\begin{tabularx}{\textwidth}{@{}lrX@{}}
+\toprule
+File & Tests & What is checked \\
+\midrule
+\texttt{test\_board.py} & 6 & 40 squares in order, prices, rents and taxes against the rulebook \\
+\texttt{test\_turns.py} & 18 & doubles, the jail exits, Go To Jail, passing GO, no-jail board \\
+\texttt{test\_cards.py} & 14 & 16 cards a deck, shuffling, where each moving card sends a piece \\
+\texttt{test\_counting.py} & 8 & what counts as a landing or a stuck turn; a published result \\
+\texttt{test\_money.py} & 24 & buying, rent, salary, taxes, card payments, bankruptcy \\
+\texttt{test\_game.py} & 4 & same seed, same game; money stays sensible; when a game ends \\
+\texttt{test\_simulate.py} & 11 & seeds, batches, cores, saving and loading, the margin \\
+\texttt{test\_ranking.py} & 8 & 41 places, groups, margins, the saved run, the pictures \\
+\texttt{test\_exact.py} & 7 & hand-checked chances; agreement with the saved million games \\
+\texttt{test\_roi.py} & 15 & cost, rent, payback by hand; tables, error messages \\
+\texttt{test\_demo.py} & 13 & the columns and verdict the demo prints; refused options \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Checks against independent figures}
+\textbf{Theory.} If no card moved anyone, a turn that starts on GO would end in jail with a
+probability of exactly $13/2592$, about 0.50\%: $1/216$ for three doubles, plus
+$1/2592$ for two large doubles followed by a throw onto Go To Jail. A test
+compares 200,000 seeded turns with this figure. With the real cards the chance is
+about 1.85\%.
+
+\textbf{A published result.} Problem 84 of Project Euler~\cite{euler} publishes long-run shares for slightly
+simpler rules: Jail 6.24\% (with visitors), Illinois Avenue 3.18\% and GO
+3.09\%. With everyone paying at once, a test run of 100,000 rounds must come
+within 0.15 percentage points of each, and the dice-free calculation over 400
+turns within 0.03.
+
+\textbf{The dice-free calculation.} Table~\ref{tab:exact} sets it beside the
+million-game runs.
+\begin{table}[H]
+\centering\small
+\caption{Dice-free check against the runs (stuck turns are per 100 landings)}
+\label{tab:exact}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& Largest gap & \multicolumn{2}{c}{Moves per turn} &
+\multicolumn{2}{c}{Stuck turns} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Run & (points) & exact & simulated & exact & simulated \\
+\midrule
+Wait in jail & 0.019 & 1.1029 & 1.1034 & 5.797 & 5.819 \\
+Pay at once & 0.017 & 1.1867 & 1.1865 & 0.000 & 0.006 \\
+No jail & 0.004 & 1.1944 & 1.1943 & 0.000 & 0.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In the waiting and paying runs the largest gap is larger than the margin. This
+comes from Get Out of Jail Free: while a player holds the card, its deck is one
+card short, so the other cards come up more often, and the calculation ignores
+that. A separate check confirmed it: 300,000 movement-only games in which the card
+went straight back to its deck came within 0.005 points for both strategies. On
+the no-jail board the card is never held, and the largest gap is only 0.004
+points.
+
+\section{Reproducibility}
+\begin{itemize}
+\item The same seed gives the same game, and a run's totals do not depend on the
+number of cores used. Both are tested.
+\item The three million-game runs were played again and gave files identical to
+the saved ones.
+\item All tests pass on Python 3.12, 3.13 and 3.14. The testing was done on
+Linux.
+\end{itemize}
+
+% ------------------------------------------------------------------ chapter 8
+\chapter{Project Structure}
+
+\begin{lstlisting}[style=plain,caption={Folders and files, with line counts},basicstyle=\ttfamily\fontsize{8}{9.2}\selectfont]
+monopoly-sim/
+|-- monopoly/                  the program (lines)
+|   |-- __init__.py           1  marks the folder as a package
+|   |-- board.py             42  reads the 40 squares
+|   |-- rules.py             32  fixed amounts and special squares
+|   |-- dice.py              12  two seeded dice
+|   |-- cards.py             49  the two card decks
+|   |-- turns.py            206  one turn: movement and jail
+|   |-- money.py            113  buying, rent, bankruptcy
+|   |-- counting.py          62  landing and turn counters
+|   |-- game.py             114  one whole game
+|   |-- simulate.py         171  the million-game runner
+|   |-- ranking.py           85  ranked table of places
+|   |-- charts.py           206  the three pictures
+|   |-- exact.py            164  shares without dice
+|   |-- roi.py              215  return on investment
+|   |-- demo.py              72  the live demo
+|   |-- demo_report.py       79  what the demo prints
+|-- tests/                     13 files, 1,336 lines
+|-- data/                      board.csv, cards.csv, SOURCES.md
+|-- docs/                      report.tex, report.pdf, demo_script.md,
+|                              demo_cue_card.md, decisions.md
+|-- results/                   saved totals, tables and pictures
+|-- README.md, check_setup.py, requirements.txt
+`-- .gitignore
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\caption{Size of the project}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Part & Files & Lines \\
+\midrule
+Program (\texttt{monopoly/}) & 16 & 1,623 \\
+Tests (\texttt{tests/}) & 13 & 1,336 \\
+Data and sources (\texttt{data/}) & 3 & 117 \\
+Setup check & 1 & 29 \\
+\midrule
+Total & 33 & 3,105 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The file \code{.gitignore} tells Git what not to upload: the virtual environment,
+caches, system and editor files, LaTeX build files and the results of quick runs.
+The saved million-game results stay in the repository, so the tables and the demo
+work as soon as the project is downloaded.
+
+% ------------------------------------------------------------------ chapter 9
+\chapter{Complexity Analysis}
+Big-O notation says how the work grows as the input grows. Here $G$ is the number
+of games, $R = 60$ rounds, $P = 4$ players, $N = 40$ squares, $B = 100$ batches,
+$S = 41$ places and $d = 16$ cards in a deck.
+
+\section{Time}
+\begin{table}[H]
+\centering\small
+\caption{Time complexity}
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+Task & Why & Time \\
+\midrule
+Shuffle a deck & one sort of $d$ cards & $O(d \log d)$ \\
+One turn & at most three throws and a short card chain & $O(1)$ \\
+Bankruptcy & every square is looked at once & $O(N)$ \\
+One game & at most $R \times P = 240$ turns, three bankruptcies & $O(RP + N)$ \\
+One run & every game is independent & $O(G(RP + N))$ \\
+Reading a saved run & $B$ rows of about $S$ numbers & $O(BS)$ \\
+Ranked table & each of $S$ places adds up all columns of $B$ rows & $O(BS^2)$ \\
+Dice-free check & each turn: at most 123 situations, 36 throws & $O(R)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ten times the games take about ten times as long. With $K$ cores the time should
+fall towards $1/K$, apart from the cost of starting the processes.
+
+\section{Space and measured time}
+A game needs a fixed amount of memory. A run keeps one row per batch, so memory
+and file size grow with $B \times S$ and \emph{not} with the number of games: the
+259 million landings of the main run fit in a file of about 32 kB.
+
+On a 2-core Linux virtual machine with Python 3.13, a run of 1,000,000 games took
+210 s waiting in jail, 213 s paying at once and
+271 s with no jail.
+
+% ------------------------------------------------------------------ chapter 10
+\chapter{Conclusion}
+\textbf{Jail is the most visited square:} confirmed. \textbf{This changes which
+properties are worth buying:} confirmed from the third house on, where removing
+Jail changes which set comes first. With fewer houses the railroads lead either
+way.
+
+\section{Achievements}
+\begin{itemize}
+\item Three runs of 1,000,000 games that repeat exactly from their seed.
+\item A ranked table of all places and a payback ranking of all ten sets.
+\item A second, dice-free method that agrees with the simulation.
+\item A one-command demo for a live talk.
+\end{itemize}
+
+\section{Lessons learned}
+\begin{itemize}
+\item \textbf{Definitions change numbers.} In Jail is 3.901\% of finished
+moves, but 9.19\% with stuck turns counted.
+\item \textbf{Busy is not profitable.} Illinois Avenue is the busiest property,
+yet orange pays back sooner than red.
+\item \textbf{Change one thing at a time} to see what that one rule does.
+\item \textbf{Check a simulation a second way,} with a separate calculation.
+\end{itemize}
+
+\section{Future enhancements}
+\begin{itemize}
+\item Let simulated players build houses and trade.
+\item Study when it is better to stay in jail late in a game.
+\item Add mortgages, auctions and other editions of the board.
+\end{itemize}
+
+% ------------------------------------------------------------------ references
+\renewcommand{\bibname}{References}
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{References}
+\small
+\renewcommand{\UrlFont}{\ttfamily\footnotesize}
+\bibitem{rulebook} Hasbro, \emph{Monopoly} rules, leaflet C1009, 2021.\newline
+\url{https://consumercare.hasbro.com/api/download/C1009_en-us}
+\bibitem{rulebookau} Hasbro, \emph{Monopoly} rules, leaflet C1009, Australian
+English printing (seen as search-result text, 29 December 2026).\newline
+\url{https://consumercare.hasbro.com/api/download/C1009_en-au}
+\bibitem{falstad} falstad.com, Monopoly page with a table taken from Wikipedia,
+article revision 81502832 (read 22 December 2026).\newline
+\url{https://falstad.com/monopoly.html}
+\bibitem{jmc} jm-contreras-zz, \emph{monopoly}, file \code{board.csv}, commit
+137d091, 2017 (used only to compare).\newline
+\url{https://github.com/jm-contreras-zz/monopoly}
+\bibitem{monop} OpenBSD games, \emph{monop}, file \code{cards.inp}, BSD 3-clause
+(read 26 December 2026).\newline
+\url{https://raw.githubusercontent.com/openbsd/src/master/games/monop/cards.inp}
+\bibitem{wikichance} Monopoly Wiki, ``Chance''.\newline
+\url{https://monopoly.fandom.com/wiki/Chance?oldid=4511}
+\bibitem{wikichest} Monopoly Wiki, ``Community Chest (card)''.\newline
+\url{https://monopoly.fandom.com/wiki/Community_Chest_(card)}
+\bibitem{wikipark} Monopoly Wiki, ``Park Place'' (seen as search-result text,
+29 December 2026).\newline
+\url{https://monopoly.fandom.com/wiki/Park_Place}
+\bibitem{mland} monopolyland.com, list of Chance and Community Chest cards (used
+as a second check).\newline
+\url{https://www.monopolyland.com/list-monopoly-chance-community-chest-cards/}
+\bibitem{euler} Project Euler, Problem 84.\newline
+\url{https://projecteuler.net/problem=84}
+\bibitem{pyrandom} Python documentation, \code{random}, ``Notes on
+Reproducibility'' (read 31 December 2026).\newline
+\url{https://docs.python.org/3/library/random.html}
+\end{thebibliography}
+
+\vspace{1em}
+\small Monopoly is Hasbro's trademark. This is a learning project and is not
+affiliated with Hasbro.
+
+\end{document}

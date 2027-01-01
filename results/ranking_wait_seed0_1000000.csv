@@ -1,0 +1,42 @@
+rank,square,place,group,landings,share_percent,margin,stuck_turns
+1,10,In Jail,jail,10107992,3.9013,0.0021,15077431
+2,24,Illinois Avenue,red,8219487,3.1724,0.0019,0
+3,5,Reading Railroad,railroad,7907932,3.0522,0.0020,0
+4,25,B. & O. Railroad,railroad,7897926,3.0483,0.0018,0
+5,0,GO,go,7826928,3.0209,0.0016,0
+6,18,Tennessee Avenue,orange,7781863,3.0035,0.0020,0
+7,19,New York Avenue,orange,7765611,2.9972,0.0019,0
+8,20,Free Parking,free_parking,7762576,2.9961,0.0019,0
+9,16,St. James Place,orange,7440060,2.8716,0.0019,0
+10,15,Pennsylvania Railroad,railroad,7418214,2.8632,0.0020,0
+11,12,Electric Company,utility,7335538,2.8312,0.0018,0
+12,11,St. Charles Place,pink,7268578,2.8054,0.0016,0
+13,28,Water Works,utility,7193589,2.7765,0.0017,0
+14,21,Kentucky Avenue,red,7180331,2.7713,0.0020,0
+15,23,Indiana Avenue,red,7035555,2.7155,0.0018,0
+16,26,Atlantic Avenue,yellow,6908054,2.6662,0.0019,0
+17,27,Ventnor Avenue,yellow,6835843,2.6384,0.0019,0
+18,31,Pacific Avenue,green,6793092,2.6219,0.0019,0
+19,14,Virginia Avenue,pink,6743876,2.6029,0.0019,0
+20,32,North Carolina Avenue,green,6657361,2.5695,0.0015,0
+21,39,Boardwalk,dark_blue,6651417,2.5672,0.0017,0
+22,29,Marvin Gardens,yellow,6592155,2.5443,0.0017,0
+23,8,Vermont Avenue,light_blue,6376495,2.4611,0.0019,0
+24,17,Community Chest (square 17),community_chest,6359836,2.4547,0.0018,0
+25,34,Pennsylvania Avenue,green,6314402,2.4371,0.0020,0
+26,9,Connecticut Avenue,light_blue,6266130,2.4185,0.0016,0
+27,6,Oriental Avenue,light_blue,6169874,2.3813,0.0019,0
+28,4,Income Tax,tax,6140050,2.3698,0.0019,0
+29,10,Just Visiting,jail,6135343,2.3680,0.0018,0
+30,35,Short Line,railroad,6127248,2.3649,0.0019,0
+31,13,States Avenue,pink,6053628,2.3365,0.0016,0
+32,33,Community Chest (square 33),community_chest,5966397,2.3028,0.0018,0
+33,3,Baltic Avenue,brown,5576343,2.1523,0.0015,0
+34,37,Park Place,dark_blue,5480978,2.1155,0.0015,0
+35,38,Luxury Tax,tax,5453690,2.1049,0.0016,0
+36,1,Mediterranean Avenue,brown,5288296,2.0411,0.0016,0
+37,2,Community Chest (square 2),community_chest,4753339,1.8346,0.0017,0
+38,22,Chance (square 22),chance,2808920,1.0841,0.0011,0
+39,7,Chance (square 7),chance,2362234,0.9117,0.0010,0
+40,36,Chance (square 36),chance,2135358,0.8242,0.0011,0
+41,30,Go To Jail,go_to_jail,0,0.0000,0.0000,0

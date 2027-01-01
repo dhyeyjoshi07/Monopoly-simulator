@@ -1,0 +1,33 @@
+deck,action,square,steps,money,hotel_money,summary
+chance,move_to,0,,,,Move to GO
+chance,move_to,24,,,,Move to Illinois Avenue
+chance,move_to,11,,,,Move to St. Charles Place
+chance,move_to,39,,,,Move to Boardwalk
+chance,move_to,5,,,,Move to Reading Railroad
+chance,nearest_railroad,,,,,Move to the next railroad
+chance,nearest_railroad,,,,,Move to the next railroad
+chance,nearest_utility,,,,,Move to the next utility
+chance,move_back,,3,,,Move back three squares
+chance,go_to_jail,,,,,Go to jail
+chance,jail_free,,,,,Get out of jail free
+chance,collect,,,50,,Bank dividend
+chance,collect,,,150,,Building loan pays out
+chance,pay,,,15,,Speeding fine
+chance,pay_each,,,50,,Chairman: pay every other player
+chance,repairs,,,25,100,Repairs on your buildings
+community_chest,move_to,0,,,,Charity foot race: move to GO
+community_chest,go_to_jail,,,,,Loud music at night: go to jail
+community_chest,jail_free,,,,,Rescue a puppy: get out of jail free
+community_chest,collect,,,100,,Visit an elderly neighbour
+community_chest,collect,,,50,,Clean up the footpaths
+community_chest,collect,,,10,,Give blood
+community_chest,pay,,,50,,Buy bake sale cookies
+community_chest,collect_each,,,10,,Street party: every other player pays you
+community_chest,collect,,,20,,Help with groceries
+community_chest,collect,,,100,,Help build a playground
+community_chest,collect,,,100,,Play games at a children's hospital
+community_chest,pay,,,100,,School car wash
+community_chest,collect,,,200,,Clear up after a storm
+community_chest,pay,,,50,,Give to an animal shelter
+community_chest,repairs,,,40,115,Home improvement
+community_chest,collect,,,25,,Run a bake sale
